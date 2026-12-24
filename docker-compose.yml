@@ -1,0 +1,101 @@
+services:
+
+  # Redis shared storage
+  redis:
+    image: redis:7
+    container_name: redis-server
+    restart: unless-stopped
+
+    volumes:
+      - redis-data:/data
+
+    command: redis-server --appendonly yes
+
+    networks:
+      - backend-network
+
+
+  # Spring Boot Server 1
+  app1:
+    build: .
+    container_name: spring-server-1
+    restart: unless-stopped
+
+    environment:
+      SERVER_INSTANCE: server-1
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+    depends_on:
+      - redis
+
+    networks:
+      - backend-network
+
+
+  # Spring Boot Server 2
+  app2:
+    build: .
+    container_name: spring-server-2
+    restart: unless-stopped
+
+    environment:
+      SERVER_INSTANCE: server-2
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+    depends_on:
+      - redis
+
+    networks:
+      - backend-network
+
+
+  # Spring Boot Server 3
+  app3:
+    build: .
+    container_name: spring-server-3
+    restart: unless-stopped
+
+    environment:
+      SERVER_INSTANCE: server-3
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+    depends_on:
+      - redis
+
+    networks:
+      - backend-network
+
+
+  # Nginx Load Balancer
+  nginx:
+    image: nginx:stable
+    container_name: nginx-load-balancer
+    restart: unless-stopped
+
+    ports:
+      - "8088:80"
+
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+
+    depends_on:
+      - app1
+      - app2
+      - app3
+
+    networks:
+      - backend-network
+
+
+# Shared Docker network
+networks:
+  backend-network:
+    driver: bridge
+
+
+# Redis persistent storage
+volumes:
+  redis-data:
